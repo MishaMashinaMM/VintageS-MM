@@ -334,6 +334,16 @@ static inline __attribute__((always_inline)) int32_t fx_rev_inject(int32_t x)
     a=4096+(fx_reverb_softclip(fx_limit(a-4096,0,8192)*8)>>3);
     return x<0?-a:a;
 }
+/* Insert output is doubled by fx_atmos_out. Keep its restored peak
+ * below Q15, with a linear ordinary return and a soft emergency knee.
+ * The global send is not doubled, but shares this conservative wet ceiling. */
+static inline __attribute__((always_inline)) int32_t fx_rev_output(int32_t x)
+{
+    int32_t a=x<0?-x:x;
+    if(a<=12288)return x;
+    a=12288+(fx_reverb_softclip(fx_limit(a-12288,0,8192)*8)>>3);
+    return x<0?-a:a;
+}
 static inline __attribute__((always_inline)) int32_t fx_reverb_ap(fx_state_t *f,int16_t *mem,uint32_t k,int32_t x,uint32_t off)
 {
     uint32_t pos=f->rev_ap[k];int32_t delayed=mem[off+pos];
@@ -415,7 +425,7 @@ static __attribute__((noinline,section(".dsp_text"))) void fx_reverb(fx_state_t 
             /* Fixed makeup, independent of DEPTH; global sends intentionally
              * retain extra attenuation (3/32 vs 7/8 for inserts). */
             f->rev_prev_l=f->rev_l;f->rev_prev_r=f->rev_r;
-            f->rev_l=fx_rev_store(l*level);f->rev_r=fx_rev_store(r*level);
+            f->rev_l=fx_rev_output(l*level);f->rev_r=fx_rev_output(r*level);
         }
         int32_t l=f->rev_prev_l+fx_div_pow2((f->rev_l-f->rev_prev_l)*(phase+1u),3);
         int32_t r=f->rev_prev_r+fx_div_pow2((f->rev_r-f->rev_prev_r)*(phase+1u),3);
