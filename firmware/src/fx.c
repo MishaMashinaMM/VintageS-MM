@@ -367,6 +367,7 @@ static __attribute__((noinline,section(".dsp_text"))) void fx_reverb(fx_state_t 
     int32_t a=f->rev_input,b=f->rev_input2,previous=f->echo,difference=f->damp[0],low=f->damp[1];
     uint32_t phase=f->decim;
     int32_t mix=f->mix,tone=166+f->character*80/127;
+    int32_t level=input_shift==5u?8:6;
     for(uint32_t i=0;i<n;i++){
         int32_t mono=fx_div_pow2(fx_left[i]+fx_right[i],1);
         a=(int32_t)((uint32_t)a+(uint32_t)mono);b=(int32_t)((uint32_t)b+(uint32_t)a);
@@ -411,9 +412,10 @@ static __attribute__((noinline,section(".dsp_text"))) void fx_reverb(fx_state_t 
             off=1768u;
             l=fx_reverb_ap(f,mem,4,l,off);off+=REV_AP_LEN[4];l=fx_reverb_ap(f,mem,5,l,off);off+=REV_AP_LEN[5];
             r=fx_reverb_ap(f,mem,6,r,off);off+=REV_AP_LEN[6];r=fx_reverb_ap(f,mem,7,r,off);
-            /* Fixed 3x makeup; linear below the knee, with bounded hot peaks. */
+            /* Fixed makeup, independent of DEPTH; global sends intentionally
+             * retain extra attenuation (8/32 vs 6/8 for inserts). */
             f->rev_prev_l=f->rev_l;f->rev_prev_r=f->rev_r;
-            f->rev_l=fx_rev_store(l*3);f->rev_r=fx_rev_store(r*3);
+            f->rev_l=fx_rev_store(l*level);f->rev_r=fx_rev_store(r*level);
         }
         int32_t l=f->rev_prev_l+fx_div_pow2((f->rev_l-f->rev_prev_l)*(phase+1u),3);
         int32_t r=f->rev_prev_r+fx_div_pow2((f->rev_r-f->rev_prev_r)*(phase+1u),3);
@@ -610,7 +612,7 @@ static __attribute__((noinline,section(".audio_text"))) int fx_slot_run(const fx
         /* Only the first reverb in a send chain (or a split send) replaces
          * the dry bypass with silence; subsequent serial FX still crossfade. */
         if(plan->wet_only){memset(fx_dry_l,0,n*sizeof *fx_dry_l);memset(fx_dry_r,0,n*sizeof *fx_dry_r);}
-        uint32_t input_shift=f>=fx_state+NPART*FX_SLOTS?3u:2u;
+        uint32_t input_shift=f>=fx_state+NPART*FX_SLOTS?5u:3u;
         void (*volatile run)(fx_state_t *,int16_t *,uint32_t,const int32_t *,int32_t,uint32_t)=fx_reverb;run(f,mem,n,drift,target,input_shift);
     }else if(f->type>=FX_ECHO){void (*volatile run)(fx_state_t *,int16_t *,uint32_t,int32_t)=fx_time;run(f,mem,n,target);}
     else {
