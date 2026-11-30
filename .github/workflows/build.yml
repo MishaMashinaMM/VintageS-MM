@@ -58,10 +58,15 @@ jobs:
           chmod +x build.sh
           ./build.sh
 
+      - name: Rename FWSC
+        run: |
+          cp build/melodee.fwsc build/VintageM.fwsc
+          ls -l build/*.fwsc
+
       - name: Upload FWSC
         uses: actions/upload-artifact@v4
         with:
-          name: VintageS-firmware-b${{ github.run_number }}
-          path: build/melodee.fwsc
+          name: VintageM-firmware-b${{ github.run_number }}
+          path: build/VintageM.fwsc
           if-no-files-found: error
           retention-days: 14
