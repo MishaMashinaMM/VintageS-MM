@@ -30,7 +30,7 @@ jobs:
 
       - name: Install Python dependencies
         run: |
-          python3 -m pip install --user Pillow fonttools || python3 -m pip install --user --break-system-packages Pillow fonttools
+          python3 -m pip install --user Pillow fonttools
 
       - name: Install JieLi toolchain
         run: |
@@ -44,18 +44,24 @@ jobs:
             https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git \
             "$HOME/fw-AC79_AIoT_SDK"
 
+      - name: Stamp build version
+        run: |
+          V="b${{ github.run_number }}-${GITHUB_SHA::7}"
+          printf '#ifndef MELODEE_VERSION\n#define MELODEE_VERSION "%s"\n#endif\n' "$V" > firmware/src/version_gen.h
+          echo "Version: $V"
+
       - name: Build firmware
+        env:
+          MELODEE_DUAL_CORE: '1'
+          MELODEE_RAM_AUDIO: '1'
         run: |
           chmod +x build.sh
           ./build.sh
 
-      - name: Rename FWSC
-        run: mv build/melodee.fwsc build/VintageM.fwsc
-
       - name: Upload FWSC
         uses: actions/upload-artifact@v4
         with:
-          name: VintageS-firmware
-          path: build/VintageM.fwsc
+          name: VintageS-firmware-b${{ github.run_number }}
+          path: build/melodee.fwsc
           if-no-files-found: error
           retention-days: 14
