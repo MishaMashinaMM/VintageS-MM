@@ -271,6 +271,43 @@ static void reverb_presence(void)
     }
     puts("Reverb: present bass/mids, bounded hot wet peaks, sustained deep tail and DEPTH in every slot: OK");
 }
+/* A send must not add a second dry signal before the first reflection.
+ * Stress the real shared-bus path with a much hotter sum than one voice. */
+static void reverb_hot_send(void)
+{
+    assert(fx_rev_store(24576)==24576 && fx_rev_store(-24576)==-24576);
+    assert(fx_rev_store(100000)<32767 && fx_rev_store(-100000)>-32767);
+    assert(fx_rev_inject(4096)==4096 && fx_rev_inject(100000)<8192);
+    for(uint32_t split=0;split<2;split++){
+        ui_power_on();reset_fx();fx_bus_mix=0;
+        memset(song.g+G_MFXTYPE,0,FX_SLOTS*FX_PARAMS*sizeof(int16_t));
+        song.g[G_FXMODE]=(int16_t)split;fx_bus_select();
+        song.g[G_MFXTYPE]=FX_REVERB;song.g[G_MFXMIX]=64;
+        song.g[G_MFXRATE]=127;song.g[G_MFXCHAR]=127;song.g[G_FXRETURN]=127;
+        for(uint32_t i=0;i<CTL;i++)fx_send_l[i]=fx_send_r[i]=12000;
+        fx_bus_start(CTL);fx_bus_join();assert(fx_bus_result);
+        for(uint32_t i=0;i<CTL;i++)assert(!fx_left[i] && !fx_right[i]);
+        song.g[G_MFXMIX]=127;
+        uint32_t phase=0;uint64_t wet=0;
+        for(uint32_t frame=0;frame<3u*FS/CTL;frame++){
+            for(uint32_t i=0;i<CTL;i++){
+                phase+=0x02347120u;
+                int32_t x=(int32_t)sine_i(phase)*12+(int32_t)sine_i(phase*3u)*3;
+                fx_send_l[i]=fx_send_r[i]=x;
+            }
+            fx_bus_start(CTL);fx_bus_join();assert(fx_bus_result);
+            int16_t *mem=resource[RES_FX0+NPART*FX_SLOTS].ptr;assert(mem);
+            for(uint32_t k=0;k<FX_REVERB_BYTES/2u;k++)assert(abs(mem[k])<32767);
+            for(uint32_t i=0;i<CTL;i++){
+                assert(abs(fx_left[i])<32767 && abs(fx_right[i])<32767);
+                wet+=(uint32_t)(abs(fx_left[i])+abs(fx_right[i]));
+            }
+        }
+        assert(wet>1000000u);
+    }
+    ui_power_on();fx_bus_mix=0;fx_bus_select();
+    puts("Reverb: hot shared sends, protected tank memory and no direct dry bleed in CHAIN/SPLIT: OK");
+}
 static void reverb_rate_conversion(void)
 {
     const int32_t weight[15]={1,2,3,4,5,6,7,8,7,6,5,4,3,2,1};
@@ -413,7 +450,7 @@ static void chorus_test(void)
 }
 int main(int argc,char **argv)
 {
-    legacy();frozen_three_slots();send_return();separate_sends();fx_chain_test();reverb_tail();reverb_presence();reverb_rate_conversion();rate_and_pan();tape_smooth();chorus_test();
+    legacy();frozen_three_slots();send_return();separate_sends();fx_chain_test();reverb_tail();reverb_presence();reverb_hot_send();reverb_rate_conversion();rate_and_pan();tape_smooth();chorus_test();
     uint64_t dry=fx_signal(FX_OFF,60,64,0,0);
     for(uint32_t mode=FX_PHASER;mode<FX_COUNT;mode++){
         assert(fx_signal(mode,60,64,0,0)==dry);
