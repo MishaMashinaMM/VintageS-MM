@@ -367,7 +367,7 @@ static __attribute__((noinline,section(".dsp_text"))) void fx_reverb(fx_state_t 
     int32_t a=f->rev_input,b=f->rev_input2,previous=f->echo,difference=f->damp[0],low=f->damp[1];
     uint32_t phase=f->decim;
     int32_t mix=f->mix,tone=166+f->character*80/127;
-    int32_t level=input_shift==5u?8:6;
+    int32_t level=input_shift==5u?3:7;
     for(uint32_t i=0;i<n;i++){
         int32_t mono=fx_div_pow2(fx_left[i]+fx_right[i],1);
         a=(int32_t)((uint32_t)a+(uint32_t)mono);b=(int32_t)((uint32_t)b+(uint32_t)a);
@@ -413,7 +413,7 @@ static __attribute__((noinline,section(".dsp_text"))) void fx_reverb(fx_state_t 
             l=fx_reverb_ap(f,mem,4,l,off);off+=REV_AP_LEN[4];l=fx_reverb_ap(f,mem,5,l,off);off+=REV_AP_LEN[5];
             r=fx_reverb_ap(f,mem,6,r,off);off+=REV_AP_LEN[6];r=fx_reverb_ap(f,mem,7,r,off);
             /* Fixed makeup, independent of DEPTH; global sends intentionally
-             * retain extra attenuation (8/32 vs 6/8 for inserts). */
+             * retain extra attenuation (3/32 vs 7/8 for inserts). */
             f->rev_prev_l=f->rev_l;f->rev_prev_r=f->rev_r;
             f->rev_l=fx_rev_store(l*level);f->rev_r=fx_rev_store(r*level);
         }
