@@ -278,6 +278,8 @@ static void reverb_hot_send(void)
     assert(fx_rev_store(24576)==24576 && fx_rev_store(-24576)==-24576);
     assert(fx_rev_store(100000)<32767 && fx_rev_store(-100000)>-32767);
     assert(fx_rev_inject(4096)==4096 && fx_rev_inject(100000)<8192);
+    assert(fx_rev_output(12288)==12288 && fx_rev_output(100000)*2<32767);
+    assert(fx_rev_output(-100000)*2>-32767);
     for(uint32_t split=0;split<2;split++){
         ui_power_on();reset_fx();fx_bus_mix=0;
         memset(song.g+G_MFXTYPE,0,FX_SLOTS*FX_PARAMS*sizeof(int16_t));
