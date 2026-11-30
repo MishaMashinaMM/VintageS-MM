@@ -37,6 +37,11 @@
 #ifndef MELODEE_ID
 #define MELODEE_ID "FM-1_900"    /* package identity (build.py: the .fwsc marker string) */
 #endif
+#if defined(__has_include)
+#if __has_include("version_gen.h")
+#include "version_gen.h"   /* VINTAGE: written by the CI build (build number + commit); shown on the boot splash */
+#endif
+#endif
 #ifndef MELODEE_VERSION
 #define MELODEE_VERSION "v1.3.6" /* shown in the menu, the console and the editor; build.py --release X.Y[.Z] */
 #endif

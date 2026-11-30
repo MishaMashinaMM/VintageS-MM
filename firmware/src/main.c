@@ -182,6 +182,13 @@ static void splash_draw(const char *sub)
         }
         lcd_data(lcd_fillbuf, 240u * 2u);
     }
+    {   /* VINTAGE: the build's version, centred in the plain strip under the credit (rows 226..239 are background) */
+        int32_t w = text_w(&AF_X, MELODEE_VERSION);
+        cv_begin(240, 14, RGB(32, 36, 40));
+        cv_text_on((240 - w) / 2, 1, &AF_X, MELODEE_VERSION, RGB(120, 128, 136), RGB(32, 36, 40));
+        lcd_blit(0, 226, cv_w, cv_h, cv_px);
+        lcd_sync();
+    }
 }
 
 static void fm1_main(void)
